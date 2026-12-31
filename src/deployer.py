@@ -5,6 +5,7 @@ across GCP and AWS using Terraform and cloud-native tools.
 """
 
 import subprocess
+from pathlib import Path
 from typing import Any
 
 
@@ -54,12 +55,18 @@ class CloudDeployer:
             "error": result.stderr,
         }
 
-    def plan(self, tf_dir: str, var_file: str | None = None) -> dict[str, Any]:
+    def plan(
+        self,
+        tf_dir: str,
+        var_file: str | None = None,
+        variables: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
         """Create a Terraform plan.
 
         Args:
             tf_dir: Terraform directory.
             var_file: Optional variable file.
+            variables: Optional individual variables passed with ``-var``.
 
         Returns:
             Plan result.
@@ -67,6 +74,8 @@ class CloudDeployer:
         cmd = "plan -out=tfplan"
         if var_file:
             cmd += f" -var-file={var_file}"
+        for key, value in (variables or {}).items():
+            cmd += f" -var {key}={value}"
 
         result = self.run_terraform(cmd, tf_dir)
         return {
@@ -98,23 +107,27 @@ class CloudDeployer:
         }
 
     def deploy_infrastructure(
-        self, environment: str, tf_dir: str = "."
+        self, environment: str, tf_dir: str | None = None
     ) -> dict[str, Any]:
         """Deploy complete infrastructure.
 
         Args:
             environment: Environment name (dev, staging, prod).
-            tf_dir: Terraform directory.
+            tf_dir: Terraform directory. Defaults to ``terraform/<provider>``.
 
         Returns:
             Deployment result.
         """
+        tf_dir = tf_dir or f"terraform/{self.provider}"
         init_result = self.init(tf_dir)
         if not init_result["success"]:
             return init_result
 
         var_file = f"vars/{environment}.tfvars"
-        plan_result = self.plan(tf_dir, var_file)
+        if (Path(tf_dir) / var_file).is_file():
+            plan_result = self.plan(tf_dir, var_file=var_file)
+        else:
+            plan_result = self.plan(tf_dir, variables={"environment": environment})
         if not plan_result["success"]:
             return plan_result
 
@@ -162,7 +175,7 @@ def deploy_gcp_function(
         function_name,
         "--project=" + project_id,
         "--region=" + region,
-        "--runtime=python39",
+        "--runtime=python311",
         "--trigger-http",
         "--allow-unauthenticated",
     ]
