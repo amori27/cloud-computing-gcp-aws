@@ -6,8 +6,9 @@ Terraform templates and Python deployment scripts for multi-cloud infrastructure
 
 ```bash
 cd terraform/gcp
-terraform plan -var-file=vars/dev.tfvars
-terraform apply -var-file=vars/dev.tfvars
+terraform init
+terraform plan -var environment=dev -var project_id=<your-project-id> -out=tfplan
+terraform apply tfplan
 ```
 
 ```python
