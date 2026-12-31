@@ -16,7 +16,9 @@ from src.utils import (
 
 
 def completed(returncode=0, stdout="ok", stderr=""):
-    return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout, stderr=stderr)
+    return subprocess.CompletedProcess(
+        args=[], returncode=returncode, stdout=stdout, stderr=stderr
+    )
 
 
 def test_provider_validation():
@@ -29,7 +31,13 @@ def test_provider_validation():
 def test_run_terraform_builds_command(run):
     CloudDeployer().plan("infra", var_file="vars/dev.tfvars")
     cmd = run.call_args.args[0]
-    assert cmd == ["terraform", "-chdir=infra", "plan", "-out=tfplan", "-var-file=vars/dev.tfvars"]
+    assert cmd == [
+        "terraform",
+        "-chdir=infra",
+        "plan",
+        "-out=tfplan",
+        "-var-file=vars/dev.tfvars",
+    ]
 
 
 @patch("src.deployer.subprocess.run", return_value=completed())
@@ -55,7 +63,9 @@ def test_deploy_infrastructure_prefers_existing_var_file(run, tmp_path):
     assert plan_cmd[-1] == "-var-file=vars/prod.tfvars"
 
 
-@patch("src.deployer.subprocess.run", return_value=completed(returncode=1, stderr="boom"))
+@patch(
+    "src.deployer.subprocess.run", return_value=completed(returncode=1, stderr="boom")
+)
 def test_deploy_infrastructure_stops_on_failed_init(run):
     result = CloudDeployer().deploy_infrastructure("dev")
     assert run.call_count == 1
@@ -81,7 +91,10 @@ def test_function_deployments(run):
 
 def test_storage_urls():
     assert get_gcp_storage_url("bucket", "a/b.txt") == "gs://bucket/a/b.txt"
-    assert get_s3_url("bucket", "k", "eu-west-1") == "https://bucket.s3.eu-west-1.amazonaws.com/k"
+    assert (
+        get_s3_url("bucket", "k", "eu-west-1")
+        == "https://bucket.s3.eu-west-1.amazonaws.com/k"
+    )
 
 
 def test_cloudwatch_and_vm_config():
